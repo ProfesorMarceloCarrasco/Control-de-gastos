@@ -1,0 +1,381 @@
+<title>Mis Deudas</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mis Deudas">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: una columna tipo app móvil — total arriba, botones − / + al centro, historial abajo */
+:root {
+  --bg: #f3f5f8;
+  --surface: #ffffff;
+  --fg: #172033;
+  --muted: #5d6780;
+  --line: #dfe3ec;
+  --debt: #c8352b;
+  --debt-soft: #fbe9e7;
+  --pay: #1f8a55;
+  --pay-soft: #e3f4ea;
+  --accent: #2b4c9b;
+  --font-display: "Space Grotesk", "Inter", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1420; --surface: #182032; --fg: #e8ecf5; --muted: #98a2ba; --line: #283149;
+    --debt: #ff6b5e; --debt-soft: #3a1c1c; --pay: #4cc98a; --pay-soft: #16301f; --accent: #8fa8ff;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1420; --surface: #182032; --fg: #e8ecf5; --muted: #98a2ba; --line: #283149;
+  --debt: #ff6b5e; --debt-soft: #3a1c1c; --pay: #4cc98a; --pay-soft: #16301f; --accent: #8fa8ff;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 20px 40px;
+}
+.app { max-width: 480px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+header { display: flex; justify-content: space-between; align-items: center; }
+h1 { font-family: var(--font-display); font-size: 1.6rem; margin: 0; }
+.status { font-size: .8rem; color: var(--muted); }
+
+.total {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 22px;
+  padding: 24px 20px; display: flex; flex-direction: column; gap: 6px; text-align: center;
+}
+.total .label { text-transform: uppercase; letter-spacing: .08em; font-size: .75rem; color: var(--muted); font-weight: 600; }
+.total .amount {
+  font-family: var(--font-display); font-weight: 700; font-size: clamp(2.4rem, 12vw, 3.4rem);
+  font-variant-numeric: tabular-nums; color: var(--debt); line-height: 1.1; overflow-wrap: anywhere;
+}
+.total .amount.zero { color: var(--pay); }
+.meter { height: 8px; background: var(--debt-soft); border-radius: 99px; overflow: hidden; margin-top: 10px; }
+.meter > i { display: block; height: 100%; background: var(--pay); width: 0; transition: width .4s; }
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; font-size: .85rem; color: var(--muted); }
+.stats b { display: block; color: var(--fg); font-variant-numeric: tabular-nums; font-size: 1rem; }
+
+.actions { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.btn-big {
+  border: 0; border-radius: 20px; padding: 18px 10px; font: inherit; font-weight: 600; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; gap: 4px; color: #fff;
+}
+.btn-big .sym { font-family: var(--font-display); font-size: 2.4rem; line-height: 1; font-weight: 700; }
+.btn-big.pay { background: var(--pay); }
+.btn-big.debt { background: var(--debt); }
+.btn-start { grid-column: 1 / -1; background: var(--accent); }
+.btn-big:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .btn-big { color: #0f1420; } }
+:root[data-theme="dark"] .btn-big { color: #0f1420; }
+
+h2 { font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 0 0 8px; }
+.list { list-style: none; margin: 0; padding: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; }
+.list li { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-top: 1px solid var(--line); }
+.list li:first-child { border-top: 0; }
+.dot { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; flex: none; font-family: var(--font-display); }
+.dot.debt { background: var(--debt-soft); color: var(--debt); }
+.dot.pay { background: var(--pay-soft); color: var(--pay); }
+.info { flex: 1; min-width: 0; }
+.info .t { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.info .d { font-size: .78rem; color: var(--muted); }
+.val { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
+.val.debt { color: var(--debt); } .val.pay { color: var(--pay); }
+.del { background: none; border: 0; color: var(--muted); font-size: 1.1rem; cursor: pointer; padding: 6px; border-radius: 8px; }
+.empty { padding: 18px; color: var(--muted); text-align: center; }
+.reset { background: none; border: 1px solid var(--line); color: var(--muted); border-radius: 12px; padding: 10px; font: inherit; cursor: pointer; width: 100%; }
+.confirm { display: flex; gap: 8px; align-items: center; justify-content: center; flex-wrap: wrap; font-size: .9rem; }
+.confirm button { border-radius: 10px; padding: 8px 14px; font: inherit; cursor: pointer; border: 1px solid var(--line); background: var(--surface); color: var(--fg); }
+.confirm .danger { background: var(--debt); color: #fff; border: 0; }
+
+/* Hoja inferior para ingresar monto */
+.scrim { position: fixed; inset: 0; background: rgba(10,15,25,.45); z-index: 20; }
+.sheet {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 21; background: var(--surface);
+  border-radius: 22px 22px 0 0; border-top: 1px solid var(--line);
+  padding: 20px max(16px, env(safe-area-inset-right, 0px)) calc(20px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+}
+.sheet form { max-width: 480px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+.sheet h3 { margin: 0; font-family: var(--font-display); font-size: 1.25rem; }
+.sheet label { font-size: .8rem; color: var(--muted); font-weight: 600; }
+.sheet input {
+  width: 100%; font: inherit; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line);
+  background: var(--bg); color: var(--fg);
+}
+.sheet input#amount { font-family: var(--font-display); font-size: 2rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.row { display: flex; gap: 10px; }
+.row button { flex: 1; border-radius: 14px; padding: 14px; font: inherit; font-weight: 600; cursor: pointer; border: 0; }
+.cancel { background: var(--bg); color: var(--fg); border: 1px solid var(--line) !important; }
+.save { background: var(--accent); color: #fff; }
+.save:disabled { opacity: .45; cursor: default; }
+.warn { font-size: .85rem; color: var(--debt); }
+.help { background: var(--surface); border: 1px dashed var(--line); border-radius: 16px; padding: 14px; font-size: .85rem; color: var(--muted); line-height: 1.5; }
+.help b { color: var(--fg); }
+@media (prefers-reduced-motion: reduce) { .meter > i { transition: none; } }
+</style>
+
+<div class="app">
+  <header>
+    <h1>Mis Deudas</h1>
+    <span class="status" id="status">Cargando…</span>
+  </header>
+
+  <section class="total" aria-live="polite">
+    <span class="label">Debo en total</span>
+    <span class="amount" id="total">$0</span>
+    <div id="progress" hidden>
+      <div class="meter"><i id="meter"></i></div>
+      <div class="stats">
+        <div>Pagado<b id="paid">$0</b></div>
+        <div>Deuda acumulada<b id="borrowed">$0</b></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="actions" id="actions"></section>
+
+  <section>
+    <h2>Historial</h2>
+    <ul class="list" id="list"><li class="empty">Aún no hay movimientos. Empieza ingresando tu deuda total.</li></ul>
+  </section>
+
+  <section id="resetBox" hidden>
+    <button class="reset" id="resetBtn" type="button">Borrar todo el registro</button>
+    <div class="confirm" id="resetConfirm" hidden>
+      <span>¿Seguro? No se puede deshacer.</span>
+      <button type="button" id="resetNo">Cancelar</button>
+      <button type="button" class="danger" id="resetYes">Sí, borrar</button>
+    </div>
+  </section>
+
+  <p class="help"><b>Instalar en el iPhone:</b> abre esta página en Safari, toca <b>Compartir</b> y luego <b>Agregar a pantalla de inicio</b>.</p>
+</div>
+
+<div class="scrim" id="scrim" hidden></div>
+<div class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+  <form id="form" autocomplete="off">
+    <h3 id="sheetTitle">Monto</h3>
+    <label for="amount">Monto</label>
+    <input id="amount" inputmode="decimal" placeholder="0">
+    <div class="warn" id="warn" hidden></div>
+    <label for="note">Detalle (opcional)</label>
+    <input id="note" placeholder="Ej: tarjeta, préstamo, cuota…" maxlength="80">
+    <div class="row">
+      <button type="button" class="cancel" id="cancel">Cancelar</button>
+      <button type="submit" class="save" id="save" disabled>Guardar</button>
+    </div>
+  </form>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var LS_KEY = "mis_deudas_local_v1";
+  var movements = [];           // {id, kind: initial|increase|payment, amount, note, date}
+  var store = null;             // {add, remove} según backend
+  var sheetKind = null;
+
+  var $ = function (id) { return document.getElementById(id); };
+  var nf = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 });
+  function money(n) { return (n < 0 ? "−$" : "$") + nf.format(Math.abs(n)); }
+
+  // Acepta "150000", "150.000", "1.234,56", "1234.56", "1,5"
+  function parseAmount(s) {
+    s = String(s).replace(/[\s$]/g, "");
+    if (!s) return NaN;
+    var hasDot = s.indexOf(".") >= 0, hasComma = s.indexOf(",") >= 0;
+    if (hasDot && hasComma) {
+      if (s.lastIndexOf(",") > s.lastIndexOf(".")) s = s.replace(/\./g, "").replace(",", ".");
+      else s = s.replace(/,/g, "");
+    } else if (hasComma) {
+      s = /^\d{1,3}(,\d{3})+$/.test(s) ? s.replace(/,/g, "") : s.replace(",", ".");
+    } else if (hasDot && /^\d{1,3}(\.\d{3})+$/.test(s)) {
+      s = s.replace(/\./g, "");
+    }
+    return /^\d*\.?\d+$/.test(s) ? parseFloat(s) : NaN;
+  }
+
+  function totals() {
+    var total = 0, paid = 0, borrowed = 0, hasInitial = false;
+    movements.forEach(function (m) {
+      if (m.kind === "payment") { total -= m.amount; paid += m.amount; }
+      else { total += m.amount; borrowed += m.amount; }
+      if (m.kind === "initial") hasInitial = true;
+    });
+    return { total: total, paid: paid, borrowed: borrowed, hasInitial: hasInitial };
+  }
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+
+  function render() {
+    var t = totals();
+    var totalEl = $("total");
+    totalEl.textContent = money(t.total);
+    totalEl.classList.toggle("zero", t.total <= 0 && movements.length > 0);
+    $("progress").hidden = !t.hasInitial;
+    $("paid").textContent = money(t.paid);
+    $("borrowed").textContent = money(t.borrowed);
+    $("meter").style.width = t.borrowed > 0 ? Math.min(100, t.paid / t.borrowed * 100) + "%" : "0";
+
+    var actions = $("actions");
+    actions.textContent = "";
+    if (!t.hasInitial) {
+      var b = el("button", "btn-big btn-start");
+      b.type = "button";
+      b.appendChild(el("span", "sym", "$"));
+      b.appendChild(el("span", null, "Ingresar deuda total"));
+      b.onclick = function () { openSheet("initial"); };
+      actions.appendChild(b);
+    } else {
+      [["payment", "pay", "−", "Aporte"], ["increase", "debt", "+", "Más deuda"]].forEach(function (c) {
+        var bb = el("button", "btn-big " + c[1]);
+        bb.type = "button";
+        bb.setAttribute("aria-label", c[3]);
+        bb.appendChild(el("span", "sym", c[2]));
+        bb.appendChild(el("span", null, c[3]));
+        bb.onclick = function () { openSheet(c[0]); };
+        actions.appendChild(bb);
+      });
+    }
+
+    var list = $("list");
+    list.textContent = "";
+    var sorted = movements.slice().sort(function (a, b) { return b.date - a.date; });
+    if (!sorted.length) {
+      list.appendChild(el("li", "empty", "Aún no hay movimientos. Empieza ingresando tu deuda total."));
+    }
+    sorted.forEach(function (m) {
+      var isPay = m.kind === "payment";
+      var cls = isPay ? "pay" : "debt";
+      var li = el("li");
+      li.appendChild(el("span", "dot " + cls, isPay ? "−" : "+"));
+      var info = el("div", "info");
+      var label = m.kind === "initial" ? "Deuda inicial" : isPay ? "Aporte" : "Nueva deuda";
+      info.appendChild(el("div", "t", m.note || label));
+      info.appendChild(el("div", "d", new Date(m.date).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })));
+      li.appendChild(info);
+      li.appendChild(el("span", "val " + cls, (isPay ? "−" : "+") + money(m.amount)));
+      var del = el("button", "del", "✕");
+      del.type = "button";
+      del.setAttribute("aria-label", "Eliminar movimiento");
+      del.onclick = function () {
+        if (del.dataset.armed) { store.remove(m.id); return; }
+        del.dataset.armed = "1"; del.textContent = "Borrar";
+        del.style.color = "var(--debt)";
+        setTimeout(function () { if (del.isConnected) { delete del.dataset.armed; del.textContent = "✕"; del.style.color = ""; } }, 3000);
+      };
+      li.appendChild(del);
+      list.appendChild(li);
+    });
+    $("resetBox").hidden = movements.length === 0;
+  }
+
+  // ---------- Hoja de ingreso ----------
+  var titles = { initial: "Deuda total", increase: "Agregar deuda (+)", payment: "Registrar aporte (−)" };
+  function openSheet(kind) {
+    sheetKind = kind;
+    $("sheetTitle").textContent = titles[kind];
+    $("save").style.background = kind === "payment" ? "var(--pay)" : kind === "increase" ? "var(--debt)" : "var(--accent)";
+    $("amount").value = ""; $("note").value = ""; $("warn").hidden = true; $("save").disabled = true;
+    $("scrim").hidden = false; $("sheet").hidden = false;
+    setTimeout(function () { $("amount").focus(); }, 50);
+  }
+  function closeSheet() { $("scrim").hidden = true; $("sheet").hidden = true; sheetKind = null; }
+  $("cancel").onclick = closeSheet;
+  $("scrim").onclick = closeSheet;
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && sheetKind) closeSheet(); });
+  $("amount").addEventListener("input", function () {
+    var a = parseAmount(this.value);
+    var ok = a > 0;
+    $("save").disabled = !ok;
+    var t = totals().total;
+    if (ok && sheetKind === "payment" && t > 0 && a > t) {
+      $("warn").textContent = "El aporte supera lo que debes (" + money(t) + ").";
+      $("warn").hidden = false;
+    } else { $("warn").hidden = true; }
+  });
+  $("form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var a = parseAmount($("amount").value);
+    if (!(a > 0) || !sheetKind) return;
+    store.add({ kind: sheetKind, amount: a, note: $("note").value.trim().slice(0, 80), date: Date.now() });
+    closeSheet();
+  });
+
+  // ---------- Reinicio ----------
+  $("resetBtn").onclick = function () { $("resetBtn").hidden = true; $("resetConfirm").hidden = false; };
+  $("resetNo").onclick = function () { $("resetBtn").hidden = false; $("resetConfirm").hidden = true; };
+  $("resetYes").onclick = function () {
+    $("resetBtn").hidden = false; $("resetConfirm").hidden = true;
+    store.clear();
+  };
+
+  // ---------- Almacenamiento local (respaldo) ----------
+  function localStore() {
+    function save() { try { localStorage.setItem(LS_KEY, JSON.stringify(movements)); } catch (e) {} }
+    try { movements = JSON.parse(localStorage.getItem(LS_KEY) || "[]") || []; } catch (e) { movements = []; }
+    return {
+      add: function (m) { m.id = "m" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); movements.push(m); save(); render(); },
+      remove: function (id) { movements = movements.filter(function (m) { return m.id !== id; }); save(); render(); },
+      clear: function () { movements = []; save(); render(); }
+    };
+  }
+
+  function setStatus(s) { $("status").textContent = s; }
+
+  // Arranca en modo local; si la cuenta está disponible, guarda en la nube (privado por usuario).
+  store = localStore();
+  render();
+  setStatus("Guardado en este equipo");
+
+  if (!window.claude || !window.claude.use) return;
+  Promise.all([window.claude.use("db"), window.claude.use("user")]).then(function (r) {
+    var db = r[0], user = r[1];
+    if (!db || !user) return;
+    return user.id().then(function (uid) {
+      if (!uid) return;
+      var col = db.collection("data/users/" + uid);
+      setStatus("Sincronizando…");
+      var timer = setTimeout(function () { setStatus("Sin conexión: puede estar desactualizado"); }, 10000);
+      var cloud = {
+        add: function (m) {
+          col.add(m).catch(function () { setStatus("No se pudo guardar. Revisa tu conexión."); });
+        },
+        remove: function (id) { col.doc(id).delete().catch(function () { setStatus("No se pudo borrar."); }); },
+        clear: function () {
+          var ids = movements.map(function (m) { return m.id; });
+          ids.reduce(function (p, id) { return p.then(function () { return col.doc(id).delete(); }); }, Promise.resolve())
+            .catch(function () { setStatus("No se pudo borrar todo."); });
+        }
+      };
+      col.onSnapshot(function (snap) {
+        movements = snap.docs.map(function (d) {
+          var x = d.data() || {};
+          return {
+            id: d.id,
+            kind: ["initial", "increase", "payment"].indexOf(x.kind) >= 0 ? x.kind : "increase",
+            amount: Number(x.amount) || 0,
+            note: typeof x.note === "string" ? x.note : "",
+            date: Number(x.date) || 0
+          };
+        });
+        store = cloud;
+        if (!snap.metadata.fromCache) { clearTimeout(timer); setStatus("Guardado en tu cuenta"); }
+        render();
+      }, function () {
+        clearTimeout(timer);
+        setStatus("Guardado en este equipo");
+        store = localStore(); render();
+      });
+    });
+  }).catch(function () {});
+})();
+</script>

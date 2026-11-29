@@ -17,3 +17,7 @@ App sencilla en SwiftUI para saber **cuánto debo en total**.
 4. Conecta tu iPhone (o usa el simulador) y presiona ▶︎.
 
 Requiere iOS 16 o superior.
+
+## Versión web (instalable desde el iPhone)
+`web/mis-deudas.html`: misma app en versión web.
+Ábrela en Safari → Compartir → **Agregar a pantalla de inicio**.
