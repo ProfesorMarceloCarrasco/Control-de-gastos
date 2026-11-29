@@ -21,3 +21,7 @@ Requiere iOS 16 o superior.
 ## Versión web (instalable desde el iPhone)
 `web/mis-deudas.html`: misma app en versión web.
 Ábrela en Safari → Compartir → **Agregar a pantalla de inicio**.
+
+## Versión Google Sites (varias cuentas, ingresos/egresos, CLP)
+Carpeta `google-apps-script/`. Guarda los datos en una Google Sheet.
+Instrucciones: `google-apps-script/INSTALAR.md`.
