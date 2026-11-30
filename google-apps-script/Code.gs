@@ -141,6 +141,24 @@ function addAccount(name) {
   });
 }
 
+function renameAccount(id, name) {
+  name = String(name || '').trim().slice(0, 40);
+  if (!name) throw new Error('Escribe un nombre para la cuenta.');
+  return withLock_(function () {
+    var sh = sheet_(SHEET_ACCOUNTS, ACC_HEADERS);
+    var row = findRow_(sh, id);
+    if (row < 0) throw new Error('La cuenta no existe.');
+    sh.getRange(row, 2).setValue(name);
+    // Actualiza el nombre que se muestra en la hoja de movimientos.
+    var mv = sheet_(SHEET_MOVES, MOVE_HEADERS);
+    var data = rows_(mv, MOVE_HEADERS.length);
+    for (var i = 0; i < data.length; i++) {
+      if (String(data[i][2]) === String(id)) mv.getRange(i + 2, 4).setValue(name);
+    }
+    return getData();
+  });
+}
+
 function setInclude(id, include) {
   return withLock_(function () {
     var sh = sheet_(SHEET_ACCOUNTS, ACC_HEADERS);
@@ -187,6 +205,33 @@ function addMove(m) {
       String(m.note || '').trim().slice(0, 120),
       new Date(), receiptId
     ]);
+    return getData();
+  });
+}
+
+function updateMove(id, m) {
+  var amount = Math.round(Number(m && m.amount));
+  if (!(amount > 0)) throw new Error('El monto debe ser mayor que cero.');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(m.date)) throw new Error('La fecha no es válida.');
+  return withLock_(function () {
+    var mv = sheet_(SHEET_MOVES, MOVE_HEADERS);
+    var row = findRow_(mv, id);
+    if (row < 0) throw new Error('El movimiento no existe.');
+    var accSh = sheet_(SHEET_ACCOUNTS, ACC_HEADERS);
+    var accRow = findRow_(accSh, m.accountId);
+    if (accRow < 0) throw new Error('La cuenta no existe.');
+    var accName = accSh.getRange(accRow, 2).getValue();
+    var type = m.type === 'menos' ? 'menos' : 'mas';
+    mv.getRange(row, 2, 1, 7).setValues([[
+      m.date, String(m.accountId), accName, type, amount,
+      String(m.category || '').trim().slice(0, 40),
+      String(m.note || '').trim().slice(0, 120)
+    ]]);
+    if (m.receipt && m.receipt.data) {
+      var newId = saveReceipt_(m.receipt, m.date + ' ' + accName + ' ' + (type === 'mas' ? '+' : '-') + amount);
+      trashFile_(String(mv.getRange(row, 10).getValue() || ''));
+      mv.getRange(row, 10).setValue(newId);
+    }
     return getData();
   });
 }

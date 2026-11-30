@@ -6,167 +6,138 @@
 <title>Mis Cuentas</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Nunito:wght@400;600;700&display=swap">
 <style>
-/* Acuarela pastel: papel cálido, manchas de color difusas, tarjetas translúcidas */
+/* Paleta de otoño en colores planos (sin degradados). Ver paleta-colores.md */
 :root {
-  --paper: #fbf7f1;
-  --ink: #3b3748;
-  --muted: #77728a;
-  --line: rgba(120, 110, 150, .16);
-  --card: rgba(255, 255, 255, .62);
-  --mint: #cdeedd;   --mint-ink: #2f7d5b;
-  --rose: #f8cdd6;   --rose-ink: #b04764;
-  --lav: #e2d9f6;    --lav-ink: #6a5aa8;
-  --sky: #cfe6f7;
-  --butter: #fbe7b8;
+  --bg: #F7EFE2;        /* Crema (fondo) */
+  --card: #FFFBF5;      /* Marfil (tarjetas) */
+  --tint: #F2E3CC;      /* Arena (separadores) */
+  --line: #E6D5BD;
+  --ink: #3A0A2A;       /* Berenjena (texto) */
+  --muted: #6C3F6B;     /* Ciruela apagada (texto secundario) */
+  --teal: #0E4A5C;      /* Azul petróleo */
+  --burgundy: #5E0B2A;  /* Borgoña */
+  --plum: #6A0E3E;      /* Vino */
+  --crimson: #9A0A0F;   /* Carmesí */
+  --orange: #D0520E;    /* Naranja quemado */
+  --amber: #F2A20C;     /* Ámbar */
+  --dusty: #6E95A4;     /* Azul grisáceo */
+  --magenta: #8E1B5C;   /* Magenta otoñal */
+  --mustard: #EDB31F;   /* Mostaza */
+  --sea: #4E7F87;       /* Verde azulado */
   --display: "Fraunces", Georgia, "Times New Roman", serif;
   --body: "Nunito", "Segoe UI", system-ui, -apple-system, sans-serif;
   color-scheme: light;
 }
 * { box-sizing: border-box; }
-html, body { min-height: 100%; margin: 0; }
-html { background: var(--paper); }
-body {
-  color: var(--ink); font: 16px/1.45 var(--body);
-  background:
-    radial-gradient(40rem 28rem at 8% 0%, rgba(205, 238, 221, .75), transparent 70%),
-    radial-gradient(34rem 26rem at 100% 12%, rgba(207, 230, 247, .8), transparent 70%),
-    radial-gradient(38rem 30rem at 85% 95%, rgba(248, 205, 214, .7), transparent 70%),
-    radial-gradient(30rem 24rem at 0% 80%, rgba(226, 217, 246, .75), transparent 70%),
-    var(--paper);
-  background-attachment: fixed;
-  padding: 18px 16px 28px;
-}
-/* grano de papel */
-body::after {
-  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: .5;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 .4 0 0 0 0 .36 0 0 0 0 .45 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23g)'/%3E%3C/svg%3E");
-}
-.wash { position: fixed; border-radius: 50%; filter: url(#wc); opacity: .55; pointer-events: none; z-index: 0; }
-.wash.a { width: 260px; height: 220px; background: var(--butter); top: -60px; right: 18%; }
-.wash.b { width: 220px; height: 200px; background: var(--mint); bottom: 12%; left: -70px; }
-.wash.c { width: 240px; height: 210px; background: var(--rose); bottom: -80px; right: -40px; }
-
-.app { position: relative; z-index: 1; max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+html, body { min-height: 100%; margin: 0; background: var(--bg); }
+body { color: var(--ink); font: 16px/1.45 var(--body); padding: 18px 16px 28px; }
+.app { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
 header { display: flex; align-items: center; gap: 12px; }
-header svg { width: 52px; height: 52px; flex: none; }
-h1 { font-family: var(--display); font-weight: 700; font-size: 1.9rem; margin: 0; line-height: 1; }
+header svg { width: 48px; height: 48px; flex: none; }
+h1 { font-family: var(--display); font-weight: 700; font-size: 1.9rem; margin: 0; line-height: 1; color: var(--burgundy); }
 .status { margin-left: auto; font-size: .8rem; color: var(--muted); text-align: right; }
-.status.err { color: var(--rose-ink); font-weight: 600; }
-h2 { font-family: var(--display); font-weight: 500; font-size: 1.15rem; margin: 0 0 10px; }
+.status.err { color: var(--crimson); font-weight: 700; }
+h2 { font-family: var(--display); font-weight: 500; font-size: 1.15rem; margin: 0 0 10px; color: var(--burgundy); }
 .num { font-variant-numeric: tabular-nums; }
-.pos { color: var(--mint-ink); } .neg { color: var(--rose-ink); }
+.pos { color: var(--teal); } .neg { color: var(--crimson); }
 
-.card { background: var(--card); border: 1px solid rgba(255,255,255,.85); border-radius: 26px;
-  box-shadow: 0 10px 30px -18px rgba(106, 90, 168, .45); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 20px; }
 
 /* Resumen */
-.hero { padding: 22px 20px; display: flex; flex-direction: column; gap: 4px; text-align: center; }
-.hero .k { font-size: .8rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
-.hero .big { font-family: var(--display); font-weight: 700; font-size: clamp(2.3rem, 10vw, 3.4rem); line-height: 1.1; overflow-wrap: anywhere; }
-.hero .sub { font-size: .85rem; color: var(--muted); }
+.hero { background: var(--teal); color: #fff; border: 0; padding: 22px 20px; display: flex; flex-direction: column; gap: 4px; text-align: center; }
+.hero .k { font-size: .8rem; letter-spacing: .08em; text-transform: uppercase; font-weight: 700; opacity: .85; }
+.hero .big { font-family: var(--display); font-weight: 700; font-size: clamp(2.3rem, 10vw, 3.4rem); line-height: 1.1; overflow-wrap: anywhere; color: var(--amber); }
+.hero .big.neg { color: #FFB8A8; }
+.hero .sub { font-size: .85rem; opacity: .85; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
-.pill { border-radius: 18px; padding: 10px; }
-.pill.in { background: rgba(205, 238, 221, .7); } .pill.out { background: rgba(248, 205, 214, .7); }
-.pill span { display: block; font-size: .75rem; color: var(--muted); font-weight: 700; }
+.pill { border-radius: 14px; padding: 10px; color: #fff; }
+.pill.in { background: var(--sea); } .pill.out { background: var(--orange); }
+.pill span { display: block; font-size: .75rem; font-weight: 700; opacity: .9; }
 .pill b { font-size: 1.1rem; }
 
 /* Cuentas */
 .accounts { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
-.acc { position: relative; text-align: left; font: inherit; color: inherit; cursor: pointer; padding: 14px 16px; min-width: 0; }
+.acc { text-align: left; font: inherit; cursor: pointer; padding: 14px 16px; min-width: 0; border: 0; border-radius: 18px; color: #fff; }
 .acc .n { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .acc .b { font-family: var(--display); font-size: 1.35rem; font-weight: 700; }
-.acc .tag { display: inline-block; margin-top: 4px; font-size: .7rem; font-weight: 700; color: var(--lav-ink); background: var(--lav); border-radius: 99px; padding: 2px 8px; }
-.acc.off { opacity: .72; }
-.acc.add { border-style: dashed; border-color: var(--lav-ink); color: var(--lav-ink); display: grid; place-items: center; font-weight: 700; min-height: 84px; }
-.acc:nth-child(4n+1) { background: linear-gradient(135deg, rgba(205,238,221,.55), var(--card) 60%); }
-.acc:nth-child(4n+2) { background: linear-gradient(135deg, rgba(207,230,247,.6), var(--card) 60%); }
-.acc:nth-child(4n+3) { background: linear-gradient(135deg, rgba(251,231,184,.6), var(--card) 60%); }
-.acc:nth-child(4n+4) { background: linear-gradient(135deg, rgba(248,205,214,.55), var(--card) 60%); }
+.acc .tag { display: inline-block; margin-top: 4px; font-size: .7rem; font-weight: 700; color: var(--ink); background: var(--amber); border-radius: 99px; padding: 2px 8px; }
+.acc.c0 { background: var(--plum); } .acc.c1 { background: var(--sea); }
+.acc.c2 { background: var(--orange); } .acc.c3 { background: var(--magenta); }
+.acc.c4 { background: var(--dusty); } .acc.c5 { background: var(--burgundy); }
+.acc.off { opacity: .6; }
+.acc.add { background: var(--card); color: var(--magenta); border: 2px dashed var(--magenta); display: grid; place-items: center; font-weight: 700; min-height: 84px; }
 
-/* Botones + / − con mancha de acuarela */
+/* Botones + / − */
 .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.big-btn { position: relative; isolation: isolate; border: 0; background: none; cursor: pointer; font: inherit; font-weight: 700;
-  padding: 16px 8px; display: flex; flex-direction: column; align-items: center; gap: 2px; border-radius: 24px; }
-.big-btn::before { content: ""; position: absolute; inset: 4px; z-index: -1; border-radius: 40% 55% 45% 60% / 55% 45% 60% 45%; filter: url(#wc); }
-.big-btn .s { font-family: var(--display); font-size: 2.3rem; line-height: 1; }
-.big-btn.plus { color: var(--mint-ink); } .big-btn.plus::before { background: radial-gradient(circle at 35% 35%, #e6f7ee, var(--mint) 60%, #a9dcc4); }
-.big-btn.minus { color: var(--rose-ink); } .big-btn.minus::before { background: radial-gradient(circle at 35% 35%, #fdeef1, var(--rose) 60%, #efb0bf); }
+.big-btn { border: 0; cursor: pointer; font: inherit; font-weight: 700; color: #fff; padding: 14px 8px;
+  display: flex; flex-direction: column; align-items: center; gap: 2px; border-radius: 18px; }
+.big-btn .s { font-family: var(--display); font-size: 2.2rem; line-height: 1; }
+.big-btn.plus { background: var(--teal); } .big-btn.minus { background: var(--crimson); }
 .big-btn:disabled { opacity: .45; cursor: default; }
 
 /* Historial */
 .toolbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
-select, input { font: inherit; color: var(--ink); background: rgba(255,255,255,.8); border: 1px solid var(--line); border-radius: 12px; padding: 9px 11px; }
-.soft-btn { font: inherit; font-weight: 700; color: var(--lav-ink); background: rgba(226,217,246,.7); border: 0; border-radius: 12px; padding: 9px 12px; cursor: pointer; }
-.list { list-style: none; margin: 0; padding: 4px 0; }
+select, input { font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 9px 11px; }
+.soft-btn { font: inherit; font-weight: 700; color: #fff; background: var(--magenta); border: 0; border-radius: 12px; padding: 9px 12px; cursor: pointer; }
+.soft-btn.ghost { background: var(--tint); color: var(--burgundy); }
+.list { list-style: none; margin: 0; padding: 0; overflow: hidden; }
 .list li { display: flex; gap: 10px; align-items: center; padding: 11px 14px; border-top: 1px solid var(--line); }
 .list li:first-child { border-top: 0; }
-.list .month { font-family: var(--display); font-weight: 500; justify-content: space-between; background: rgba(226,217,246,.35); }
-.dot { width: 34px; height: 34px; flex: none; border-radius: 50%; display: grid; place-items: center; font-family: var(--display); font-weight: 700; font-size: 1.1rem; }
-.dot.plus { background: var(--mint); color: var(--mint-ink); } .dot.minus { background: var(--rose); color: var(--rose-ink); }
+.list .month { font-family: var(--display); font-weight: 500; justify-content: space-between; background: var(--tint); color: var(--burgundy); }
+.dot { width: 34px; height: 34px; flex: none; border-radius: 50%; display: grid; place-items: center; font-family: var(--display); font-weight: 700; font-size: 1.1rem; color: #fff; }
+.dot.plus { background: var(--teal); } .dot.minus { background: var(--crimson); }
 .info { flex: 1; min-width: 0; }
 .info .t { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .info .d { font-size: .78rem; color: var(--muted); }
-.links { display: flex; gap: 10px; margin-top: 2px; flex-wrap: wrap; }
-.link { font: inherit; font-size: .78rem; font-weight: 700; color: var(--lav-ink); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.links { display: flex; gap: 12px; margin-top: 2px; flex-wrap: wrap; }
+.link { font: inherit; font-size: .78rem; font-weight: 700; color: var(--magenta); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
 .amt { font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
 .del { border: 0; background: none; color: var(--muted); cursor: pointer; padding: 6px; border-radius: 8px; font: inherit; }
-.del.armed { color: var(--rose-ink); font-weight: 700; }
+.del.armed { color: var(--crimson); font-weight: 700; }
 .empty { padding: 20px; color: var(--muted); text-align: center; display: block !important; }
 
 /* Vista de cuenta */
-.back { align-self: flex-start; }
+.topbar { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .switch { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 10px; font-size: .9rem; font-weight: 600; cursor: pointer; }
-.switch input { appearance: none; -webkit-appearance: none; width: 46px; height: 26px; border-radius: 99px; background: #ddd6e8; position: relative; cursor: pointer; padding: 0; border: 0; transition: background .2s; }
-.switch input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.2); transition: transform .2s; }
-.switch input:checked { background: #8fd1b2; }
+.switch input { appearance: none; -webkit-appearance: none; width: 46px; height: 26px; border-radius: 99px; background: var(--dusty); position: relative; cursor: pointer; padding: 0; border: 0; }
+.switch input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: transform .2s; }
+.switch input:checked { background: var(--amber); }
 .switch input:checked::after { transform: translateX(20px); }
 .danger-zone { text-align: center; }
 
 /* Hojas inferiores */
-.scrim { position: fixed; inset: 0; background: rgba(59, 55, 72, .35); z-index: 10; }
-.sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 11; background: var(--paper); border-radius: 26px 26px 0 0;
-  padding: 18px 16px 22px; max-height: 92vh; overflow-y: auto; box-shadow: 0 -10px 30px -10px rgba(106,90,168,.35); }
+.scrim { position: fixed; inset: 0; background: rgba(58, 10, 42, .45); z-index: 10; }
+.sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 11; background: var(--bg); border-radius: 22px 22px 0 0;
+  padding: 18px 16px 22px; max-height: 92vh; overflow-y: auto; border-top: 4px solid var(--amber); }
 .sheet form { max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
-.sheet h3 { margin: 0; font-family: var(--display); font-size: 1.35rem; }
+.sheet h3 { margin: 0; font-family: var(--display); font-size: 1.35rem; color: var(--burgundy); }
 .sheet label { font-size: .8rem; color: var(--muted); font-weight: 700; }
 .sheet input, .sheet select { width: 100%; }
 #mAmount { font-family: var(--display); font-size: 1.9rem; font-weight: 700; }
 .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.seg button { border: 1px solid var(--line); background: rgba(255,255,255,.7); color: var(--ink); border-radius: 14px; padding: 11px; font: inherit; font-weight: 700; cursor: pointer; }
-.seg button[data-t="mas"][aria-pressed="true"] { background: var(--mint); color: var(--mint-ink); border-color: transparent; }
-.seg button[data-t="menos"][aria-pressed="true"] { background: var(--rose); color: var(--rose-ink); border-color: transparent; }
+.seg button { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 12px; padding: 11px; font: inherit; font-weight: 700; cursor: pointer; }
+.seg button[data-t="mas"][aria-pressed="true"] { background: var(--teal); color: #fff; border-color: var(--teal); }
+.seg button[data-t="menos"][aria-pressed="true"] { background: var(--crimson); color: #fff; border-color: var(--crimson); }
 .file { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .file small { color: var(--muted); }
 .row { display: flex; gap: 10px; margin-top: 4px; }
 .row button { flex: 1; border-radius: 14px; padding: 13px; font: inherit; font-weight: 700; cursor: pointer; border: 0; }
-.cancel { background: rgba(255,255,255,.8); color: var(--ink); border: 1px solid var(--line) !important; }
-.save { background: var(--lav-ink); color: #fff; }
+.cancel { background: var(--tint); color: var(--burgundy); }
+.save { background: var(--teal); color: #fff; }
 .save:disabled { opacity: .45; }
 .hint { font-size: .8rem; color: var(--muted); }
 [hidden] { display: none !important; }
-button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--lav-ink); outline-offset: 2px; }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
 </style>
 </head>
 <body>
-<!-- filtro de bordes de acuarela -->
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <filter id="wc" x="-20%" y="-20%" width="140%" height="140%">
-    <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="3" seed="4" result="n"/>
-    <feDisplacementMap in="SourceGraphic" in2="n" scale="16" xChannelSelector="R" yChannelSelector="G"/>
-  </filter>
-</svg>
-<div class="wash a"></div><div class="wash b"></div><div class="wash c"></div>
-
 <div class="app">
   <header>
     <svg viewBox="0 0 512 512" aria-hidden="true">
-      <g filter="url(#wc)">
-        <path d="M256 190 C150 210 88 300 104 392 C116 452 176 470 256 470 C336 470 396 452 408 392 C424 300 362 210 256 190 Z" fill="#f8d79a"/>
-        <path d="M206 186 L306 186 L284 150 C318 126 326 92 300 74 C280 92 266 76 256 58 C246 76 232 92 212 74 C186 92 194 126 228 150 Z" fill="#f6cf8f"/>
-        <rect x="196" y="170" width="120" height="34" rx="17" fill="#f2a7b6"/>
-      </g>
-      <g fill="none" stroke="#4f9c7a" stroke-width="26" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M256 190 C150 210 88 300 104 392 C116 452 176 470 256 470 C336 470 396 452 408 392 C424 300 362 210 256 190 Z" fill="#F2A20C"/>
+      <path d="M206 186 L306 186 L284 150 C318 126 326 92 300 74 C280 92 266 76 256 58 C246 76 232 92 212 74 C186 92 194 126 228 150 Z" fill="#EDB31F"/>
+      <rect x="196" y="170" width="120" height="34" rx="17" fill="#9A0A0F"/>
+      <g fill="none" stroke="#0E4A5C" stroke-width="26" stroke-linecap="round" stroke-linejoin="round">
         <path d="M300 300 C292 276 272 266 252 266 C224 266 206 282 206 302 C206 350 306 324 306 374 C306 396 286 412 256 412 C232 412 212 400 204 378"/>
         <path d="M256 240 L256 438"/>
       </g>
@@ -176,14 +147,14 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
   </header>
 
   <!-- ===== Vista general ===== -->
-  <div id="homeView" class="app" style="gap:18px">
+  <div id="homeView" class="app">
     <section class="card hero" aria-live="polite">
       <span class="k">Total</span>
       <span class="big num" id="sTotal">$0</span>
       <span class="sub" id="sTotalSub">Suma de las cuentas incluidas</span>
       <div class="pair">
-        <div class="pill in"><span id="sInLbl">Entradas del mes</span><b class="num pos" id="sIn">$0</b></div>
-        <div class="pill out"><span id="sOutLbl">Salidas del mes</span><b class="num neg" id="sOut">$0</b></div>
+        <div class="pill in"><span id="sInLbl">Entradas del mes</span><b class="num" id="sIn">$0</b></div>
+        <div class="pill out"><span id="sOutLbl">Salidas del mes</span><b class="num" id="sOut">$0</b></div>
       </div>
     </section>
 
@@ -202,15 +173,18 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
       <div class="toolbar">
         <label for="fMonth" class="hint">Mes</label>
         <input type="month" id="fMonth">
-        <button type="button" class="soft-btn" id="fAll">Ver todo</button>
+        <button type="button" class="soft-btn ghost" id="fAll">Ver todo</button>
       </div>
       <ul class="list card" id="list"></ul>
     </section>
   </div>
 
   <!-- ===== Vista de una cuenta ===== -->
-  <div id="accView" class="app" style="gap:18px" hidden>
-    <button type="button" class="soft-btn back" id="backBtn">← Todas las cuentas</button>
+  <div id="accView" class="app" hidden>
+    <div class="topbar">
+      <button type="button" class="soft-btn ghost" id="backBtn">← Todas las cuentas</button>
+      <button type="button" class="soft-btn" id="renameBtn">Editar nombre</button>
+    </div>
     <section class="card hero">
       <span class="k" id="aName">Cuenta</span>
       <span class="big num" id="aBalance">$0</span>
@@ -238,7 +212,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
   </div>
 </div>
 
-<!-- Hoja: nuevo movimiento -->
+<!-- Hoja: movimiento (nuevo o editar) -->
 <div class="scrim" id="scrim" hidden></div>
 <div class="sheet" id="moveSheet" hidden role="dialog" aria-modal="true" aria-labelledby="mTitle">
   <form id="moveForm" autocomplete="off">
@@ -258,7 +232,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
     <datalist id="cats"></datalist>
     <label for="mNote">Nota (opcional)</label>
     <input id="mNote" maxlength="120">
-    <label for="mFile">Comprobante (opcional, foto o PDF)</label>
+    <label for="mFile" id="mFileLbl">Comprobante (opcional, foto o PDF)</label>
     <div class="file">
       <input id="mFile" type="file" accept="image/*,application/pdf">
       <small id="mFileInfo"></small>
@@ -270,16 +244,16 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
   </form>
 </div>
 
-<!-- Hoja: nueva cuenta -->
+<!-- Hoja: cuenta (nueva o renombrar) -->
 <div class="sheet" id="accSheet" hidden role="dialog" aria-modal="true" aria-labelledby="nTitle">
   <form id="accForm" autocomplete="off">
     <h3 id="nTitle">Nueva cuenta</h3>
     <label for="nName">Nombre</label>
     <input id="nName" maxlength="40" placeholder="Ej: Cuenta RUT, Ahorro, Tarjeta">
-    <p class="hint">Cada cuenta parte en $0. Con + sumas dinero y con − lo restas.</p>
+    <p class="hint" id="nHint">Cada cuenta parte en $0. Con + sumas dinero y con − lo restas.</p>
     <div class="row">
       <button type="button" class="cancel" data-close>Cancelar</button>
-      <button type="submit" class="save">Crear cuenta</button>
+      <button type="submit" class="save" id="nSave">Crear cuenta</button>
     </div>
   </form>
 </div>
@@ -291,9 +265,12 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
   var view = "home";             // "home" o id de cuenta
   var month = currentMonth();    // "YYYY-MM" o "" (todo)
   var moveType = "mas";
+  var editMoveId = null;         // id del movimiento en edición
+  var renaming = false;          // hoja de cuenta en modo renombrar
   var $ = function (id) { return document.getElementById(id); };
 
   var clp = new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 });
+  var clpPlain = new Intl.NumberFormat("es-CL");
   function money(n) { return (n < 0 ? "−" : "") + clp.format(Math.abs(n)); }
   function signed(n) { return (n > 0 ? "+" : "") + money(n); }
   function today() {
@@ -307,6 +284,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
   function parseCLP(s) { var d = String(s).replace(/\D/g, ""); return d ? parseInt(d, 10) : 0; }
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function accById(id) { for (var i = 0; i < state.accounts.length; i++) if (state.accounts[i].id === id) return state.accounts[i]; return null; }
+  function moveById(id) { for (var i = 0; i < state.moves.length; i++) if (state.moves[i].id === id) return state.moves[i]; return null; }
   function val(m) { return m.type === "mas" ? m.amount : -m.amount; }
   function balance(accId) { return state.moves.reduce(function (s, m) { return m.accountId === accId ? s + val(m) : s; }, 0); }
   function byDateDesc(a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; }
@@ -385,7 +363,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
       if (m.type === "mas") mIn += m.amount; else mOut += m.amount;
     });
     $("sTotal").textContent = money(total);
-    $("sTotal").className = "big num " + (total < 0 ? "neg" : "pos");
+    $("sTotal").className = "big num" + (total < 0 ? " neg" : "");
     $("sTotalSub").textContent = excluded ? excluded + (excluded === 1 ? " cuenta no se suma" : " cuentas no se suman") + " al total" : "Suma de todas tus cuentas";
     var shortMon = new Date(mon + "-15T12:00:00").toLocaleDateString("es-CL", { month: "short", year: "numeric" });
     $("sInLbl").textContent = mon === currentMonth() ? "Entradas del mes" : "Entradas · " + shortMon;
@@ -394,16 +372,16 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
     $("sOut").textContent = money(mOut);
 
     var grid = $("accounts"); grid.textContent = "";
-    state.accounts.forEach(function (a) {
+    state.accounts.forEach(function (a, i) {
       var b = balance(a.id);
-      var c = el("button", "card acc" + (a.include ? "" : " off")); c.type = "button";
+      var c = el("button", "acc c" + (i % 6) + (a.include ? "" : " off")); c.type = "button";
       c.appendChild(el("div", "n", a.name));
-      c.appendChild(el("div", "b num " + (b < 0 ? "neg" : "pos"), money(b)));
+      c.appendChild(el("div", "b num", money(b)));
       if (!a.include) c.appendChild(el("span", "tag", "No suma al total"));
       c.onclick = function () { view = a.id; render(); window.scrollTo(0, 0); };
       grid.appendChild(c);
     });
-    var add = el("button", "card acc add", "+ Nueva cuenta"); add.type = "button"; add.onclick = openNewAccount;
+    var add = el("button", "acc add", "+ Nueva cuenta"); add.type = "button"; add.onclick = openNewAccount;
     grid.appendChild(add);
 
     $("btnPlus").disabled = $("btnMinus").disabled = !state.accounts.length;
@@ -423,7 +401,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
     mine.forEach(function (m) { if (m.type === "mas") ins += m.amount; else outs += m.amount; });
     $("aName").textContent = a.name;
     $("aBalance").textContent = money(b);
-    $("aBalance").className = "big num " + (b < 0 ? "neg" : "pos");
+    $("aBalance").className = "big num" + (b < 0 ? " neg" : "");
     $("aStats").textContent = mine.length ? "Agregado " + money(ins) + " · Restado " + money(outs) : "Aún sin movimientos";
     $("aInclude").checked = a.include;
 
@@ -445,7 +423,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 
     var del = $("aDelete"); del.textContent = "";
     var btn = armedDelete(function () { view = "home"; call("deleteAccount", [a.id], "Cuenta eliminada"); }, "Borrar esta cuenta", "Toca de nuevo para borrar");
-    btn.className = "soft-btn"; del.appendChild(btn);
+    btn.className = "soft-btn ghost"; del.appendChild(btn);
   }
 
   function moveRow(m, showAccount) {
@@ -458,12 +436,12 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
     var meta = dateStr(m.date) + (showAccount && a ? " · " + a.name : "") + (m.category && m.note ? " · " + m.note : "");
     info.appendChild(el("div", "d", meta));
     var links = el("div", "links");
+    var ed = el("button", "link", "Editar"); ed.type = "button"; ed.onclick = function () { openEditMove(m.id); };
+    links.appendChild(ed);
     if (m.receipt) {
       var link = el("a", "link", "Ver comprobante");
       link.href = receiptUrl(m.receipt); link.target = "_blank"; link.rel = "noopener";
       links.appendChild(link);
-      var rep = el("button", "link", "Cambiar"); rep.type = "button"; rep.onclick = function () { attachTo(m.id); };
-      links.appendChild(rep);
     } else {
       var at = el("button", "link", "Adjuntar comprobante"); at.type = "button"; at.onclick = function () { attachTo(m.id); };
       links.appendChild(at);
@@ -493,19 +471,35 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
   Array.prototype.forEach.call(document.querySelectorAll("[data-close]"), function (b) { b.onclick = closeAll; });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeAll(); });
 
-  function openMove(type) {
+  function fillAccountSelect(selectedId) {
     var sel = $("mAccount"); sel.textContent = "";
     state.accounts.forEach(function (a) { var o = document.createElement("option"); o.value = a.id; o.textContent = a.name; sel.appendChild(o); });
-    if (view !== "home") sel.value = view;
+    if (selectedId) sel.value = selectedId;
+  }
+  function openMove(type) {
+    editMoveId = null;
+    fillAccountSelect(view !== "home" ? view : null);
     $("mAmount").value = ""; $("mCat").value = ""; $("mNote").value = ""; $("mDate").value = today();
     $("mFile").value = ""; $("mFileInfo").textContent = "";
+    $("mFileLbl").textContent = "Comprobante (opcional, foto o PDF)";
     setMoveType(type); validateMove();
     show("moveSheet"); setTimeout(function () { $("mAmount").focus(); }, 50);
+  }
+  function openEditMove(id) {
+    var m = moveById(id); if (!m) return;
+    editMoveId = id;
+    fillAccountSelect(m.accountId);
+    $("mAmount").value = clpPlain.format(m.amount);
+    $("mDate").value = m.date; $("mCat").value = m.category; $("mNote").value = m.note;
+    $("mFile").value = ""; $("mFileInfo").textContent = m.receipt ? "Ya tiene comprobante" : "";
+    $("mFileLbl").textContent = m.receipt ? "Reemplazar comprobante (opcional)" : "Comprobante (opcional, foto o PDF)";
+    setMoveType(m.type); validateMove();
+    show("moveSheet");
   }
   function setMoveType(t) {
     moveType = t;
     $("tPlus").setAttribute("aria-pressed", t === "mas"); $("tMinus").setAttribute("aria-pressed", t === "menos");
-    $("mTitle").textContent = t === "mas" ? "Agregar dinero" : "Restar dinero";
+    $("mTitle").textContent = editMoveId ? "Editar movimiento" : (t === "mas" ? "Agregar dinero" : "Restar dinero");
   }
   function validateMove() { $("mSave").disabled = !(parseCLP($("mAmount").value) > 0 && $("mAccount").value); }
 
@@ -516,7 +510,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
   $("mAccount").onchange = validateMove;
   $("mAmount").addEventListener("input", function () {
     var n = parseCLP(this.value);
-    this.value = n ? new Intl.NumberFormat("es-CL").format(n) : "";
+    this.value = n ? clpPlain.format(n) : "";
     validateMove();
   });
   $("mFile").addEventListener("change", function () {
@@ -532,23 +526,38 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
       date: $("mDate").value || today(), category: $("mCat").value, note: $("mNote").value
     };
     var file = $("mFile").files[0];
+    var fn = editMoveId ? "updateMove" : "addMove";
+    var args = editMoveId ? [editMoveId, payload] : [payload];
+    var okMsg = editMoveId ? "Movimiento actualizado" : "Guardado";
     closeAll();
-    if (!file) { call("addMove", [payload]); return; }
+    if (!file) { call(fn, args, okMsg); return; }
     setStatus("Preparando comprobante…");
     readReceipt(file).then(function (rc) {
       payload.receipt = rc;
-      call("addMove", [payload], "Guardado con comprobante", "Subiendo comprobante…");
+      call(fn, args, okMsg, "Subiendo comprobante…");
     }, function (err) { setStatus(err.message, true); });
   });
 
-  function openNewAccount() { $("nName").value = ""; show("accSheet"); setTimeout(function () { $("nName").focus(); }, 50); }
+  function openNewAccount() {
+    renaming = false;
+    $("nTitle").textContent = "Nueva cuenta"; $("nSave").textContent = "Crear cuenta"; $("nHint").hidden = false;
+    $("nName").value = ""; show("accSheet"); setTimeout(function () { $("nName").focus(); }, 50);
+  }
+  function openRename() {
+    var a = accById(view); if (!a) return;
+    renaming = true;
+    $("nTitle").textContent = "Editar nombre"; $("nSave").textContent = "Guardar"; $("nHint").hidden = true;
+    $("nName").value = a.name; show("accSheet"); setTimeout(function () { $("nName").focus(); $("nName").select(); }, 50);
+  }
   $("accForm").addEventListener("submit", function (e) {
     e.preventDefault();
     var name = $("nName").value.trim();
     if (!name) { $("nName").focus(); return; }
     closeAll();
-    call("addAccount", [name], "Cuenta creada");
+    if (renaming) call("renameAccount", [view, name], "Nombre actualizado");
+    else call("addAccount", [name], "Cuenta creada");
   });
+  $("renameBtn").onclick = openRename;
 
   $("backBtn").onclick = function () { view = "home"; render(); window.scrollTo(0, 0); };
   $("aInclude").addEventListener("change", function () {
