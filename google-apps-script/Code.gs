@@ -3,12 +3,18 @@
  * Guarda cuentas y movimientos en la Google Sheet a la que está vinculado este script.
  * Hojas: "Cuentas" y "Movimientos" (se crean solas la primera vez).
  * Comprobantes: carpeta "Mis Cuentas · Comprobantes" en tu Drive.
+ * Recordatorios: hoja "Recordatorios" + evento en el Google Calendar de quien lo crea.
+ *
+ * Acceso: la app se ejecuta como la persona que la abre. Puede usarla quien tenga
+ * permiso de edición sobre la hoja "Mis Cuentas" (compartir la hoja = dar acceso).
  */
 
 var SHEET_ACCOUNTS = 'Cuentas';
 var SHEET_MOVES = 'Movimientos';
+var SHEET_REMINDERS = 'Recordatorios';
 var ACC_HEADERS = ['id', 'nombre', 'tipo', 'creada', 'incluir'];
-var MOVE_HEADERS = ['id', 'fecha', 'cuentaId', 'cuenta', 'tipo', 'monto', 'categoria', 'nota', 'registrado', 'comprobante'];
+var MOVE_HEADERS = ['id', 'fecha', 'cuentaId', 'cuenta', 'tipo', 'monto', 'categoria', 'nota', 'registrado', 'comprobante', 'usuario'];
+var REM_HEADERS = ['id', 'titulo', 'fecha', 'hora', 'repetir', 'cuentaId', 'monto', 'eventoId', 'estado', 'creadoPor'];
 var FOLDER_NAME = 'Mis Cuentas · Comprobantes';
 var MAX_RECEIPT_BYTES = 10 * 1024 * 1024;
 
@@ -78,17 +84,36 @@ function findRow_(sh, id) {
 
 // ---------- Comprobantes en Drive ----------
 
+function me_() {
+  return String(Session.getActiveUser().getEmail() || '').toLowerCase();
+}
+
+// Da acceso a la carpeta a todos los editores de la hoja (solo lo puede hacer el dueño de la carpeta).
+function shareFolderWithEditors_(folder) {
+  try {
+    if (folder.getOwner().getEmail().toLowerCase() !== me_()) return;
+    var have = {};
+    folder.getEditors().forEach(function (u) { have[u.getEmail().toLowerCase()] = 1; });
+    SpreadsheetApp.getActiveSpreadsheet().getEditors().forEach(function (u) {
+      var e = u.getEmail().toLowerCase();
+      if (e && !have[e] && e !== me_()) folder.addEditor(e);
+    });
+  } catch (e) { /* sin permiso para compartir: se omite */ }
+}
+
 function folder_() {
   var props = PropertiesService.getScriptProperties();
   var id = props.getProperty('folderId');
   if (id) {
-    try {
-      var f = DriveApp.getFolderById(id);
-      if (!f.isTrashed()) return f;
-    } catch (e) { /* se creó de nuevo abajo */ }
+    var f = null;
+    try { f = DriveApp.getFolderById(id); } catch (e) {
+      throw new Error('Tu cuenta aún no tiene acceso a la carpeta de comprobantes. Pide al dueño que abra la app una vez.');
+    }
+    if (!f.isTrashed()) { shareFolderWithEditors_(f); return f; }
   }
   var folder = DriveApp.createFolder(FOLDER_NAME);
   props.setProperty('folderId', folder.getId());
+  shareFolderWithEditors_(folder);
   return folder;
 }
 
@@ -126,10 +151,34 @@ function getData() {
       amount: Math.round(Number(r[5]) || 0),
       category: String(r[6] || ''),
       note: String(r[7] || ''),
-      receipt: String(r[9] || '')
+      receipt: String(r[9] || ''),
+      user: String(r[10] || '')
     };
   });
-  return { accounts: accounts, moves: moves };
+  var reminders = rows_(sheet_(SHEET_REMINDERS, REM_HEADERS), REM_HEADERS.length)
+    .filter(function (r) { return r[8] !== 'hecho'; })
+    .map(function (r) {
+      return {
+        id: String(r[0]), title: String(r[1]), date: fmtDate_(r[2]), time: fmtTime_(r[3]),
+        repeat: String(r[4] || 'no'), accountId: String(r[5] || ''), amount: Math.round(Number(r[6]) || 0),
+        user: String(r[9] || '')
+      };
+    });
+  return { accounts: accounts, moves: moves, reminders: reminders, me: me_() };
+}
+
+// Al abrir la app: si la abre el dueño, mantiene la carpeta de comprobantes compartida con los editores.
+function syncSharing() {
+  var id = PropertiesService.getScriptProperties().getProperty('folderId');
+  if (!id) return true;
+  try { shareFolderWithEditors_(DriveApp.getFolderById(id)); } catch (e) { /* sin acceso */ }
+  return true;
+}
+
+function fmtTime_(v) {
+  if (v instanceof Date) return Utilities.formatDate(v, Session.getScriptTimeZone(), 'HH:mm');
+  var s = String(v || '');
+  return /^\d{1,2}:\d{2}$/.test(s) ? s : '09:00';
 }
 
 function addAccount(name) {
@@ -203,8 +252,100 @@ function addMove(m) {
       newId_(), date, String(m.accountId), accName, type, amount,
       String(m.category || '').trim().slice(0, 40),
       String(m.note || '').trim().slice(0, 120),
-      new Date(), receiptId
+      new Date(), receiptId, me_()
     ]);
+    return getData();
+  });
+}
+
+// ---------- Recordatorios (Google Calendar) ----------
+
+function calendarEvent_(r, accName) {
+  var p = r.date.split('-'), t = r.time.split(':');
+  var start = new Date(+p[0], +p[1] - 1, +p[2], +t[0], +t[1]);
+  var end = new Date(start.getTime() + 30 * 60 * 1000);
+  var title = 'Mis Cuentas: ' + r.title;
+  var desc = 'Recordatorio creado en Mis Cuentas.' +
+    (accName ? '\nCuenta: ' + accName : '') +
+    (r.amount ? '\nMonto: $' + Utilities.formatString('%d', r.amount).replace(/\B(?=(\d{3})+(?!\d))/g, '.') : '');
+  var cal = CalendarApp.getDefaultCalendar();
+  var ev;
+  if (r.repeat === 'mensual' || r.repeat === 'semanal') {
+    var rec = CalendarApp.newRecurrence();
+    if (r.repeat === 'mensual') rec.addMonthlyRule(); else rec.addWeeklyRule();
+    ev = cal.createEventSeries(title, start, end, rec, { description: desc });
+  } else {
+    ev = cal.createEvent(title, start, end, { description: desc });
+  }
+  ev.removeAllReminders();
+  ev.addPopupReminder(24 * 60); // 1 día antes
+  ev.addPopupReminder(10);      // 10 minutos antes
+  return ev.getId();
+}
+
+function addReminder(r) {
+  var title = String(r && r.title || '').trim().slice(0, 60);
+  if (!title) throw new Error('Escribe qué quieres recordar.');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(r.date)) throw new Error('Elige una fecha.');
+  var time = /^\d{2}:\d{2}$/.test(r.time) ? r.time : '09:00';
+  var repeat = ['no', 'semanal', 'mensual'].indexOf(r.repeat) >= 0 ? r.repeat : 'no';
+  var amount = Math.max(0, Math.round(Number(r.amount) || 0));
+  return withLock_(function () {
+    var accName = '';
+    if (r.accountId) {
+      var accSh = sheet_(SHEET_ACCOUNTS, ACC_HEADERS);
+      var row = findRow_(accSh, r.accountId);
+      if (row > 0) accName = accSh.getRange(row, 2).getValue();
+    }
+    var clean = { title: title, date: r.date, time: time, repeat: repeat, amount: amount };
+    var eventId = calendarEvent_(clean, accName);
+    var sh = sheet_(SHEET_REMINDERS, REM_HEADERS);
+    sh.getRange('C:D').setNumberFormat('@');
+    sh.appendRow([newId_(), title, r.date, time, repeat, accName ? String(r.accountId) : '', amount, eventId, 'pendiente', me_()]);
+    return getData();
+  });
+}
+
+// Marca como hecho. Si se repite, pasa a la próxima fecha (el calendario ya tiene la serie).
+function completeReminder(id) {
+  return withLock_(function () {
+    var sh = sheet_(SHEET_REMINDERS, REM_HEADERS);
+    var row = findRow_(sh, id);
+    if (row < 0) throw new Error('El recordatorio no existe.');
+    var r = sh.getRange(row, 1, 1, REM_HEADERS.length).getValues()[0];
+    var repeat = String(r[4]);
+    if (repeat === 'mensual' || repeat === 'semanal') {
+      var p = fmtDate_(r[2]).split('-');
+      var d = new Date(+p[0], +p[1] - 1, +p[2], 12);
+      if (repeat === 'mensual') {
+        var day = d.getDate();
+        d.setDate(1); d.setMonth(d.getMonth() + 1);
+        var last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+        d.setDate(Math.min(day, last));
+      } else {
+        d.setDate(d.getDate() + 7);
+      }
+      sh.getRange(row, 3).setValue(Utilities.formatDate(d, Session.getScriptTimeZone(), 'yyyy-MM-dd'));
+    } else {
+      sh.getRange(row, 9).setValue('hecho');
+    }
+    return getData();
+  });
+}
+
+function deleteReminder(id) {
+  return withLock_(function () {
+    var sh = sheet_(SHEET_REMINDERS, REM_HEADERS);
+    var row = findRow_(sh, id);
+    if (row < 0) return getData();
+    var eventId = String(sh.getRange(row, 8).getValue() || '');
+    if (eventId) {
+      // Solo se puede borrar del calendario de quien lo creó.
+      try { CalendarApp.getDefaultCalendar().getEventSeriesById(eventId).deleteEventSeries(); } catch (e) {
+        try { CalendarApp.getDefaultCalendar().getEventById(eventId).deleteEvent(); } catch (e2) { /* no está en este calendario */ }
+      }
+    }
+    sh.deleteRow(row);
     return getData();
   });
 }

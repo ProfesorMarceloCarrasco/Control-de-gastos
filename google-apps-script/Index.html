@@ -35,7 +35,10 @@ body { color: var(--ink); font: 16px/1.45 var(--body); padding: 18px 16px 28px; 
 header { display: flex; align-items: center; gap: 12px; }
 header svg { width: 48px; height: 48px; flex: none; }
 h1 { font-family: var(--display); font-weight: 800; font-size: 1.9rem; margin: 0; line-height: 1; color: var(--burgundy); }
-.status { margin-left: auto; font-size: .8rem; color: var(--muted); text-align: right; }
+header { flex-wrap: wrap; row-gap: 4px; }
+header h1 { white-space: nowrap; }
+.status { order: 3; flex-basis: 100%; font-size: .8rem; color: var(--muted); padding-left: 60px; }
+#dueBadge { margin-left: auto; }
 .status.err { color: var(--crimson); font-weight: 700; }
 h2 { font-family: var(--display); font-weight: 800; font-size: 1.15rem; margin: 0 0 10px; color: var(--burgundy); }
 .sec-toggle { display: flex; align-items: center; gap: 8px; width: 100%; background: none; border: 0; padding: 4px 0; font: inherit; color: inherit; cursor: pointer; text-align: left; }
@@ -109,6 +112,17 @@ select, input { font: inherit; color: var(--ink); background: var(--card); borde
 .switch input:checked::after { transform: translateX(20px); }
 .danger-zone { text-align: center; }
 
+/* Recordatorios */
+.due { border: 0; cursor: pointer; font: inherit; font-weight: 800; font-size: .8rem; color: #fff; background: var(--crimson); border-radius: 99px; padding: 5px 10px; white-space: nowrap; }
+.rem-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.rem-head h2 { margin: 0; }
+.chip { display: inline-block; font-size: .7rem; font-weight: 800; border-radius: 99px; padding: 2px 8px; color: #fff; margin-right: 6px; }
+.chip.late { background: var(--crimson); } .chip.today { background: var(--orange); }
+.chip.soon { background: var(--amber); color: var(--ink); } .chip.later { background: var(--dusty); }
+.bell { width: 34px; height: 34px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--tint); color: var(--burgundy); }
+.bell svg { width: 18px; height: 18px; }
+.done-btn { font: inherit; font-size: .8rem; font-weight: 800; color: #fff; background: var(--teal); border: 0; border-radius: 10px; padding: 7px 10px; cursor: pointer; white-space: nowrap; }
+
 /* Hojas inferiores */
 .scrim { position: fixed; inset: 0; background: rgba(58, 10, 42, .45); z-index: 10; }
 .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 11; background: var(--bg); border-radius: 22px 22px 0 0;
@@ -148,6 +162,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
     </svg>
     <h1>Mis Cuentas</h1>
     <span class="status" id="status">Cargando…</span>
+    <button type="button" class="due" id="dueBadge" hidden></button>
   </header>
 
   <!-- ===== Vista general ===== -->
@@ -176,6 +191,14 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
     <section class="actions">
       <button class="big-btn plus" id="btnPlus" type="button"><span class="s">+</span><span>Agregar</span></button>
       <button class="big-btn minus" id="btnMinus" type="button"><span class="s">−</span><span>Restar</span></button>
+    </section>
+
+    <section id="remSection">
+      <div class="rem-head">
+        <h2>Recordatorios</h2>
+        <button type="button" class="soft-btn" id="addRemBtn">+ Recordatorio</button>
+      </div>
+      <ul class="list card" id="remList"></ul>
     </section>
 
     <section>
@@ -254,6 +277,34 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
   </form>
 </div>
 
+<!-- Hoja: recordatorio -->
+<div class="sheet" id="remSheet" hidden role="dialog" aria-modal="true" aria-labelledby="rTitleH">
+  <form id="remForm" autocomplete="off">
+    <h3 id="rTitleH">Nuevo recordatorio</h3>
+    <label for="rTitle">¿Qué quieres recordar?</label>
+    <input id="rTitle" maxlength="60" placeholder="Ej: Pagar tarjeta, cuota del crédito">
+    <div class="seg">
+      <div><label for="rDate">Fecha</label><input id="rDate" type="date"></div>
+      <div><label for="rTime">Hora</label><input id="rTime" type="time" value="09:00"></div>
+    </div>
+    <label for="rRepeat">Repetir</label>
+    <select id="rRepeat">
+      <option value="no">No se repite</option>
+      <option value="mensual">Todos los meses</option>
+      <option value="semanal">Todas las semanas</option>
+    </select>
+    <label for="rAccount">Cuenta (opcional)</label>
+    <select id="rAccount"></select>
+    <label for="rAmount">Monto (opcional)</label>
+    <input id="rAmount" inputmode="numeric" placeholder="$0">
+    <p class="hint">Se agregará a tu Google Calendar con aviso 1 día antes y 10 minutos antes.</p>
+    <div class="row">
+      <button type="button" class="cancel" data-close>Cancelar</button>
+      <button type="submit" class="save" id="rSave">Crear recordatorio</button>
+    </div>
+  </form>
+</div>
+
 <!-- Hoja: cuenta (nueva o renombrar) -->
 <div class="sheet" id="accSheet" hidden role="dialog" aria-modal="true" aria-labelledby="nTitle">
   <form id="accForm" autocomplete="off">
@@ -271,7 +322,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 <script>
 (function () {
   "use strict";
-  var state = { accounts: [], moves: [] };
+  var state = { accounts: [], moves: [], reminders: [], me: "" };
   var view = "home";             // "home" o id de cuenta
   var month = currentMonth();    // "YYYY-MM" o "" (todo)
   var moveType = "mas";
@@ -360,6 +411,9 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
     $("homeView").hidden = view !== "home";
     $("accView").hidden = view === "home";
     if (view === "home") renderHome(); else renderAccount(accById(view));
+    var due = state.reminders.filter(function (r) { return daysUntil(r.date) <= 3; }).length;
+    $("dueBadge").hidden = !due;
+    $("dueBadge").textContent = due + (due === 1 ? " por vencer" : " por vencer");
     var cats = {}; state.moves.forEach(function (m) { if (m.category) cats[m.category] = 1; });
     var dl = $("cats"); dl.textContent = "";
     Object.keys(cats).sort().forEach(function (c) { var o = document.createElement("option"); o.value = c; dl.appendChild(o); });
@@ -402,6 +456,8 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 
     $("btnPlus").disabled = $("btnMinus").disabled = !state.accounts.length;
 
+    renderReminders();
+
     $("fMonth").value = month;
     var list = $("list"); list.textContent = "";
     var items = state.moves.filter(function (m) { return !month || m.date.slice(0, 7) === month; }).sort(byDateDesc);
@@ -442,6 +498,68 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
     btn.className = "soft-btn ghost"; del.appendChild(btn);
   }
 
+  // ---------- Recordatorios ----------
+  function daysUntil(d) {
+    var t = new Date(today() + "T12:00:00"), x = new Date(d + "T12:00:00");
+    return Math.round((x - t) / 86400000);
+  }
+  function dueChip(d) {
+    var n = daysUntil(d);
+    if (n < 0) return ["late", n === -1 ? "Venció ayer" : "Venció hace " + (-n) + " días"];
+    if (n === 0) return ["today", "Hoy"];
+    if (n <= 3) return ["soon", n === 1 ? "Mañana" : "En " + n + " días"];
+    return ["later", "En " + n + " días"];
+  }
+  function renderReminders() {
+    var list = $("remList"); list.textContent = "";
+    var items = state.reminders.slice().sort(function (a, b) { return (a.date + a.time) < (b.date + b.time) ? -1 : 1; });
+    if (!items.length) { list.appendChild(el("li", "empty", "Sin recordatorios. Crea uno para recibir un aviso en tu celular.")); return; }
+    items.forEach(function (r) {
+      var li = el("li");
+      var bell = el("span", "bell");
+      bell.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4z M10 20a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
+      li.appendChild(bell);
+      var info = el("div", "info");
+      info.appendChild(el("div", "t", r.title));
+      var a = accById(r.accountId);
+      var c = dueChip(r.date);
+      var d = el("div", "d");
+      d.appendChild(el("span", "chip " + c[0], c[1]));
+      d.appendChild(document.createTextNode(dateStr(r.date) + " " + r.time +
+        (r.repeat === "mensual" ? " · Mensual" : r.repeat === "semanal" ? " · Semanal" : "") +
+        (a ? " · " + a.name : "") + (r.amount ? " · " + money(r.amount) : "") + whoTag(r.user)));
+      info.appendChild(d);
+      li.appendChild(info);
+      var done = el("button", "done-btn", "Hecho"); done.type = "button";
+      done.onclick = function () { completeReminder(r); };
+      li.appendChild(done);
+      li.appendChild(armedDelete(function () { call("deleteReminder", [r.id], "Recordatorio eliminado"); }, "✕", "¿Borrar?"));
+      list.appendChild(li);
+    });
+  }
+  // Al marcar como hecho un pago con cuenta y monto, ofrece registrar el movimiento.
+  function completeReminder(r) {
+    call("completeReminder", [r.id], r.repeat === "no" ? "Recordatorio completado" : "Listo, pasa a la próxima fecha");
+    if (r.amount > 0 && accById(r.accountId)) {
+      openMove("menos");
+      $("mAccount").value = r.accountId;
+      $("mAmount").value = clpPlain.format(r.amount);
+      $("mCat").value = r.title;
+      validateMove();
+    }
+  }
+  function whoTag(email) {
+    if (!email || !state.me || email.toLowerCase() === state.me) return "";
+    return " · por " + email.split("@")[0];
+  }
+  function openReminder() {
+    var sel = $("rAccount"); sel.textContent = "";
+    var none = document.createElement("option"); none.value = ""; none.textContent = "Ninguna"; sel.appendChild(none);
+    state.accounts.forEach(function (a) { var o = document.createElement("option"); o.value = a.id; o.textContent = a.name; sel.appendChild(o); });
+    $("rTitle").value = ""; $("rDate").value = today(); $("rTime").value = "09:00"; $("rRepeat").value = "no"; $("rAmount").value = "";
+    show("remSheet"); setTimeout(function () { $("rTitle").focus(); }, 50);
+  }
+
   function moveRow(m, showAccount) {
     var a = accById(m.accountId);
     var plus = m.type === "mas";
@@ -449,7 +567,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
     li.appendChild(el("span", "dot " + (plus ? "plus" : "minus"), plus ? "+" : "−"));
     var info = el("div", "info");
     info.appendChild(el("div", "t", m.category || m.note || (plus ? "Agregado" : "Restado")));
-    var meta = dateStr(m.date) + (showAccount && a ? " · " + a.name : "") + (m.category && m.note ? " · " + m.note : "");
+    var meta = dateStr(m.date) + (showAccount && a ? " · " + a.name : "") + (m.category && m.note ? " · " + m.note : "") + whoTag(m.user);
     info.appendChild(el("div", "d", meta));
     var links = el("div", "links");
     var ed = el("button", "link", "Editar"); ed.type = "button"; ed.onclick = function () { openEditMove(m.id); };
@@ -482,7 +600,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 
   // ---------- Hojas ----------
   function show(id) { $("scrim").hidden = false; $(id).hidden = false; }
-  function closeAll() { $("scrim").hidden = true; $("moveSheet").hidden = true; $("accSheet").hidden = true; }
+  function closeAll() { $("scrim").hidden = true; $("moveSheet").hidden = true; $("accSheet").hidden = true; $("remSheet").hidden = true; }
   $("scrim").onclick = closeAll;
   Array.prototype.forEach.call(document.querySelectorAll("[data-close]"), function (b) { b.onclick = closeAll; });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeAll(); });
@@ -586,14 +704,37 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
     call("setInclude", [view, this.checked], this.checked ? "La cuenta suma al total" : "La cuenta ya no suma al total");
   });
 
+  $("addRemBtn").onclick = openReminder;
+  $("dueBadge").onclick = function () { view = "home"; render(); $("remSection").scrollIntoView({ behavior: "smooth" }); };
+  $("rAmount").addEventListener("input", function () { var n = parseCLP(this.value); this.value = n ? clpPlain.format(n) : ""; });
+  $("remForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var title = $("rTitle").value.trim();
+    if (!title) { $("rTitle").focus(); return; }
+    var payload = {
+      title: title, date: $("rDate").value || today(), time: $("rTime").value || "09:00",
+      repeat: $("rRepeat").value, accountId: $("rAccount").value, amount: parseCLP($("rAmount").value)
+    };
+    closeAll();
+    call("addReminder", [payload], "Recordatorio creado en tu Google Calendar", "Creando recordatorio…");
+  });
+
   $("fMonth").addEventListener("change", function () { month = this.value; render(); });
   $("fAll").onclick = function () { month = ""; render(); };
 
   // ---------- Inicio ----------
   render();
   google.script.run
-    .withSuccessHandler(function (data) { state = data; setStatus("Datos al día"); render(); })
-    .withFailureHandler(function (e) { setStatus("No se pudieron cargar los datos: " + ((e && e.message) || "error"), true); })
+    .withSuccessHandler(function (data) {
+      state = data; setStatus("Datos al día"); render();
+      google.script.run.syncSharing();
+    })
+    .withFailureHandler(function (e) {
+      var msg = (e && e.message) || "error";
+      if (/permis|access|acceso/i.test(msg)) msg = "Tu cuenta no tiene acceso a la hoja “Mis Cuentas”. Pide al dueño que la comparta contigo.";
+      else msg = "No se pudieron cargar los datos: " + msg;
+      setStatus(msg, true);
+    })
     .getData();
 })();
 </script>
